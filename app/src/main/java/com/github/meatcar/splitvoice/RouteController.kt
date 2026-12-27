@@ -226,6 +226,8 @@ class RouteController(context: Context) {
             picked != null && settings.valid(picked) -> picked
             else -> settings.choiceFor(app)
         }
+        // Przy wybranym profilu odmowa nie obowiązuje do końca rozmowy: każde sprawdzenie próbuje ponownie.
+        if (settings.profile(choice) != null) refused.clear()
         val recordings = experiment && choice == Settings.AUTO
         lastRecording = if (recordings) inspected.getString("recording") ?: lastRecording else null
         val recordingMic = if (recordings) Routing.recordings(devices, false, emptySet()).mic else null
@@ -397,7 +399,7 @@ class RouteController(context: Context) {
         val refusedHere = status.refused.filter { it.input == input }.map { it.label(context) }
         if (side.foreign) {
             val chosen = side.actual.firstOrNull()?.let { status.named(it) }
-            return Line(chosen?.label(context) ?: string(R.string.android_choice), string(R.string.why_foreign),
+            return Line(chosen?.label(context) ?: string(R.string.android_choice), refused(refusedHere) ?: string(R.string.why_foreign),
                 check(status, input, chosen))
         }
         side.wanted?.let { return Line(it.label(context), refused(refusedHere), check(status, input, it)) }

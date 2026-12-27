@@ -107,6 +107,9 @@ class AudioServiceBackend : RouteTrial.Backend {
             val attributes = Class.forName("android.media.AudioDeviceAttributes")
                 .getConstructor(Int::class.java, Int::class.java, String::class.java)
                 .newInstance(if (input) ROLE_INPUT else ROLE_OUTPUT, device.type, device.address)
+            // AudioService pamięta ostatnią ustawioną listę i pomija identyczne żądanie, nawet gdy inna aplikacja
+            // zmieniła trasę w międzyczasie. Wyczyszczenie wpisu wymusza ponowne ustawienie wyjścia.
+            if (!input) call("removePreferredDevicesForStrategy", TARGET, id)
             method = if (input) "setPreferredDevicesForCapturePreset" else "setPreferredDevicesForStrategy"
             result = call(method, TARGET_DEVICES, id, listOf(attributes)) as Int
         }

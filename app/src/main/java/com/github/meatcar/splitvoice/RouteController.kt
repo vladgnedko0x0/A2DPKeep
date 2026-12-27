@@ -71,7 +71,7 @@ class RouteController(context: Context) {
     // Shizuku verifies that the component package belongs to the calling app UID.
     // Use the installed applicationId, not the source-code namespace.
     private val arguments = Shizuku.UserServiceArgs(routeServiceComponent(this.context))
-        .daemon(false).processNameSuffix("routes").debuggable(false).version(5)
+        .daemon(false).processNameSuffix("routes").debuggable(false).version(6)
     private var service: IRouteService? = null
     private var busy = false
     private var dirty = false

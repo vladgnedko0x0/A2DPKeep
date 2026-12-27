@@ -1,5 +1,6 @@
 package com.github.meatcar.splitvoice
 
+import android.media.AudioDeviceInfo
 import android.os.Binder
 import android.os.Bundle
 import android.os.Process
@@ -10,7 +11,7 @@ class RouteService : IRouteService.Stub() {
         check(Process.myUid() == SHELL_UID) { "Shizuku must run with wireless debugging, not root." }
     }
 
-    private val backend: RouteTrial.Backend = AudioServiceBackend()
+    private val backend = AudioServiceBackend()
 
     @Synchronized
     private fun execute(operation: (Bundle) -> Unit): Bundle {
@@ -30,7 +31,12 @@ class RouteService : IRouteService.Stub() {
     }
 
     override fun inspect(recordings: Boolean): Bundle = execute { RouteTrial.inspect(backend, it, recordings) }
-    override fun route(request: Bundle): Bundle = execute { RouteTrial.route(backend, request, it) }
+    override fun route(request: Bundle): Bundle = execute {
+        RouteTrial.route(backend, request, it)
+        val output = Device.fromBundle(request.getBundle("outputWanted"))
+        backend.separateFromCall(request.getBoolean("force") && output?.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP &&
+            !it.getBoolean("outputRefused"))
+    }
     override fun destroy() = exitProcess(0)
 
     companion object {

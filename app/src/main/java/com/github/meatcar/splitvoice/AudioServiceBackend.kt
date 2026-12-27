@@ -116,6 +116,55 @@ class AudioServiceBackend : RouteTrial.Backend {
         check(result == 0) { "$method returned $result" }
     }
 
+    private var separated = false
+
+    /**
+     * Android nie używa A2DP w trakcie rozmowy, a muzykę kieruje tam, gdzie rozmowę. Dlatego polityka audio
+     * dostaje stan „brak rozmowy”, chociaż AudioService i aplikacja głosowa nadal widzą tryb komunikacji.
+     * Zwykłe połączenia telefoniczne (MODE_IN_CALL) pozostają nietknięte.
+     */
+    fun separateFromCall(wanted: Boolean) {
+        if (mode() != AudioManager.MODE_IN_COMMUNICATION) {
+            separated = false
+            return
+        }
+        if (wanted) {
+            if (separated && !playsOutsideA2dp()) return
+            phoneState(AudioManager.MODE_NORMAL)
+            separated = true
+        } else if (separated) {
+            phoneState(AudioManager.MODE_IN_COMMUNICATION)
+            separated = false
+        }
+    }
+
+    private fun playsOutsideA2dp(): Boolean = try {
+        val devices = playing()?.devices.orEmpty()
+        devices.isNotEmpty() && devices.none { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
+    } catch (ignored: Exception) {
+        false
+    }
+
+    private fun phoneState(state: Int) {
+        val result = try {
+            Class.forName("android.media.AudioSystem")
+                .getMethod("setPhoneState", Int::class.java, Int::class.java)
+                .invoke(null, state, if (state == AudioManager.MODE_NORMAL) 0 else voiceUid()) as Int
+        } catch (e: ReflectiveOperationException) {
+            throw IllegalStateException("setPhoneState failed: ${(e.cause ?: e).javaClass.simpleName}", e)
+        }
+        check(result == 0) { "setPhoneState($state) returned $result" }
+    }
+
+    // Po przywróceniu trybu rozmowy polityka audio musi znać UID aplikacji głosowej.
+    private fun voiceUid(): Int {
+        val getter = AudioRecordingConfiguration::class.java.getMethod("getClientUid")
+        return (call("getActiveRecordingConfigurations", NONE) as List<*>)
+            .filterIsInstance<AudioRecordingConfiguration>()
+            .firstOrNull { it.clientAudioSource == MediaRecorder.AudioSource.VOICE_COMMUNICATION }
+            ?.let { getter.invoke(it) as Int } ?: 0
+    }
+
     private companion object {
         const val ROLE_INPUT = 1
         const val ROLE_OUTPUT = 2

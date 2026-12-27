@@ -233,7 +233,8 @@ class RouteController(context: Context) {
         while (true) {
             val plan = if (recordings) Routing.recordings(devices, call, refused.keys)
                 else Routing.plan(choice, settings.profile(choice), devices, refused.keys)
-            val routed = applyRoutes(remote, preferences, plan, recordings, recordingMic)
+            val routed = applyRoutes(remote, preferences, plan, recordings, recordingMic,
+                settings.profile(choice) != null)
             var retry = false
             for (input in listOf(true, false)) {
                 val wanted = plan.side(input)
@@ -257,7 +258,7 @@ class RouteController(context: Context) {
     }
 
     private fun applyRoutes(remote: IRouteService, inspected: Bundle, plan: Routing.Plan,
-                            recordings: Boolean, recordingMic: Device?): Bundle {
+                            recordings: Boolean, recordingMic: Device?, explicit: Boolean): Bundle {
         fun wantedFor(target: Target) = when (target) {
             Target.VOICE -> plan.mic
             Target.OUTPUT -> plan.headphones
@@ -267,7 +268,7 @@ class RouteController(context: Context) {
             putBoolean("recordings", recordings)
             // An explicitly selected profile is the user's instruction to take control
             // of the voice route, even if another app selected the previous preference.
-            putBoolean("force", !recordings)
+            putBoolean("force", explicit)
         }
         val before = journal.edit()
         for (target in Target.entries) {
@@ -277,7 +278,8 @@ class RouteController(context: Context) {
             request.putParcelableArrayList(key + "Expected", Device.bundles(expected))
             val wanted = wantedFor(target) ?: continue
             val current = Device.fromBundles(inspected, key)
-            if (current.isNotEmpty() && expected.none { RouteTrial.holds(current, it) }) continue
+            // Jawnie wybrany profil przejmuje trasę także wtedy, gdy ustawiła ją inna aplikacja (np. Discord).
+            if (!explicit && current.isNotEmpty() && expected.none { RouteTrial.holds(current, it) }) continue
             before.putString(key, json(including(expected, wanted)))
             request.putBundle(key + "Wanted", wanted.toBundle())
         }

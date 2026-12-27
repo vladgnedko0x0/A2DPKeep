@@ -8,7 +8,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 
 // NOTE: keeps the process alive so routing follows every voice chat; audio events wake the controller
 class AutoRouteService : Service() {
@@ -16,11 +18,19 @@ class AutoRouteService : Service() {
     private lateinit var watch: AudioWatch
     private val listener = Runnable { update() }
     private var watching = false
+    private val main = Handler(Looper.getMainLooper())
+    // Podczas rozmowy sprawdza trasę co 2 s, bo aplikacja głosowa może ją zmienić bez żadnego zdarzenia.
+    private val poll = object : Runnable {
+        override fun run() {
+            if (routes.state() is RouteController.State.Call) routes.refresh()
+            main.postDelayed(this, POLL_MS)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         routes = (application as SplitVoiceApplication).routes()
-        watch = AudioWatch(this, false, routes::refresh)
+        watch = AudioWatch(this, true, routes::refresh)
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL,
             getString(R.string.automatic_channel), NotificationManager.IMPORTANCE_LOW))
     }
@@ -36,12 +46,14 @@ class AutoRouteService : Service() {
             watching = true
             watch.start()
             routes.observe(listener)
+            main.postDelayed(poll, POLL_MS)
         }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         if (watching) {
+            main.removeCallbacks(poll)
             routes.removeObserver(listener)
             watch.stop()
             watching = false
@@ -81,6 +93,7 @@ class AutoRouteService : Service() {
         private const val CHANNEL = "automatic"
         private const val PICK = "com.github.meatcar.splitvoice.PICK"
         private const val ID = 2
+        private const val POLL_MS = 2000L
 
         private fun wanted(context: Context, routes: RouteController) =
             Settings(context).anythingOn() || routes.pending()

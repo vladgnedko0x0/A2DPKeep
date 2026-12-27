@@ -318,6 +318,28 @@ public class RouteControllerTest {
         assertFalse(routes.pending());
     }
 
+    // Wybrany profil odbiera wyjście aplikacji głosowej, także gdy ta przełączy je ponownie w trakcie rozmowy.
+    @Test public void explicitProfileTakesTheOutputBackFromTheVoiceApp() throws Exception {
+        Profile desk = settings.create("Desk");
+        settings.save(desk.withSide(false, List.of(saved(JABRA))));
+        settings.setAllApps(desk.id());
+        FakeRouteService remote = new FakeRouteService(PHONE_MIC, SPEAKER, JABRA);
+        remote.audio.output.add(SPEAKER);
+        call(remote, "com.discord");
+        RouteController routes = connect(remote);
+        assertTrue(RouteTrial.holds(remote.audio.output, JABRA));
+
+        remote.audio.output.clear();
+        remote.audio.output.add(SPEAKER);
+        refresh(routes);
+        assertTrue(RouteTrial.holds(remote.audio.output, JABRA));
+
+        hangUp(remote);
+        refresh(routes);
+        assertTrue(remote.audio.output.isEmpty());
+        assertFalse(routes.pending());
+    }
+
     @Test public void appOverridesApplyAndAPickLastsOnlyForThisCall() throws Exception {
         settings.setOverride("com.whatsapp", Settings.OFF);
         FakeRouteService remote = new FakeRouteService(PHONE_MIC, SPEAKER, JABRA, DJI);

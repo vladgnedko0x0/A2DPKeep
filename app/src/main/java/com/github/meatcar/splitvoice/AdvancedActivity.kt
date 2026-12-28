@@ -16,6 +16,8 @@ class AdvancedActivity : Activity() {
     private lateinit var allApps: LinearLayout
     private lateinit var profiles: LinearLayout
     private lateinit var apps: LinearLayout
+    private lateinit var boost: Switch
+    private val listener = Runnable { renderBoost() }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -25,6 +27,26 @@ class AdvancedActivity : Activity() {
         allApps = Ui.section(this, R.string.all_apps, null)
         profiles = Ui.section(this, R.string.profiles, getString(R.string.profiles_hint))
         apps = Ui.section(this, R.string.app_overrides, getString(R.string.app_overrides_hint))
+        val voice = Ui.section(this, R.string.your_voice, null)
+        boost = layoutInflater.inflate(R.layout.automatic_recordings, voice, false) as Switch
+        boost.isChecked = settings.micBoost
+        boost.setOnCheckedChangeListener { _, enabled -> settings.micBoost = enabled }
+        voice.addView(boost)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        routes.observe(listener)
+    }
+
+    override fun onStop() {
+        routes.removeObserver(listener)
+        super.onStop()
+    }
+
+    private fun renderBoost() {
+        boost.text = Ui.twoLine(this, getString(R.string.mic_boost),
+            routes.boostError() ?: getString(R.string.mic_boost_hint))
     }
 
     override fun onResume() {

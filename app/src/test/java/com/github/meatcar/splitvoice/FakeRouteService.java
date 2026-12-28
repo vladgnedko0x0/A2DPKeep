@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 final class FakeRouteService extends IRouteService.Stub {
     final RouteTrialTest.MemoryBackend audio = new RouteTrialTest.MemoryBackend();
     boolean dead;
+    boolean boosted;
     int routeCalls;
     Runnable beforeRoute = () -> { };
     CountDownLatch holdRoute;
@@ -33,6 +34,14 @@ final class FakeRouteService extends IRouteService.Stub {
         Bundle result = new Bundle();
         try { RouteTrial.inspect(audio, result, recordings); }
         catch (Exception e) { throw new AssertionError(e); }
+        result.putBoolean("ok", true);
+        return result;
+    }
+
+    @Override public Bundle boost(boolean on) throws RemoteException {
+        if (dead) throw new RemoteException("Service died");
+        boosted = on;
+        Bundle result = new Bundle();
         result.putBoolean("ok", true);
         return result;
     }

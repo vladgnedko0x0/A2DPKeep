@@ -8,7 +8,8 @@ import org.json.JSONObject
 @JvmRecord
 data class Device(val id: Int, val input: Boolean, val type: Int, val address: String, val name: String) {
     fun label(context: Context): String = when (type) {
-        AudioDeviceInfo.TYPE_BUILTIN_MIC -> context.getString(R.string.phone_mic)
+        AudioDeviceInfo.TYPE_BUILTIN_MIC -> if (secondMic()) context.getString(R.string.phone_mic_other, address)
+            else context.getString(R.string.phone_mic)
         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> context.getString(R.string.phone_speaker)
         AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> context.getString(R.string.phone_earpiece)
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "Bluetooth A2DP · $name"
@@ -20,9 +21,12 @@ data class Device(val id: Int, val input: Boolean, val type: Int, val address: S
     // NOTE: USB addresses change between plugs; model name finds the same receiver again
     fun key(): String {
         val prefix = (if (input) "in:" else "out:") + type
-        if (type in BUILT_IN) return prefix
+        if (type in BUILT_IN) return if (secondMic()) "$prefix:$address" else prefix
         return prefix + ":" + if (type in BLUETOOTH) address else name
     }
+
+    // Telefon może mieć kilka mikrofonów; główny jest na dole, a tylny bywa znacznie cichszy.
+    private fun secondMic() = type == AudioDeviceInfo.TYPE_BUILTIN_MIC && address.isNotEmpty() && address != "bottom"
 
     fun sameEndpoint(other: Device?): Boolean =
         other != null && input == other.input && type == other.type && address == other.address

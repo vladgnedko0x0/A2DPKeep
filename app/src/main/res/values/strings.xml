@@ -50,6 +50,10 @@
     <string name="choice_auto">Automatic</string>
     <string name="choice_off">Off</string>
     <string name="phone_mic">Phone mic</string>
+    <string name="phone_mic_other">Phone mic (%1$s)</string>
+    <string name="your_voice">Your voice</string>
+    <string name="mic_boost">Mic boost</string>
+    <string name="mic_boost_hint">Makes your voice louder for others. Applies from the next voice chat. Background noise gets louder too.</string>
     <string name="phone_speaker">Phone speaker</string>
     <string name="phone_earpiece">Phone earpiece</string>
 

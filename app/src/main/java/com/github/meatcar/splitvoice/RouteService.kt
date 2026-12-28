@@ -12,6 +12,7 @@ class RouteService : IRouteService.Stub() {
     }
 
     private val backend = AudioServiceBackend()
+    private val micBoost = MicBoost()
 
     @Synchronized
     private fun execute(operation: (Bundle) -> Unit): Bundle {
@@ -37,7 +38,12 @@ class RouteService : IRouteService.Stub() {
         backend.separateFromCall(request.getBoolean("force") && output?.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP &&
             !it.getBoolean("outputRefused"))
     }
-    override fun destroy() = exitProcess(0)
+    override fun boost(on: Boolean): Bundle = execute { micBoost.set(on) }
+    override fun destroy() {
+        // Bez tego efekt zostałby w systemie po zamknięciu aplikacji.
+        boost(false)
+        exitProcess(0)
+    }
 
     companion object {
         const val SHELL_UID = 2000

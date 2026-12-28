@@ -71,7 +71,7 @@ class RouteController(context: Context) {
     // Shizuku verifies that the component package belongs to the calling app UID.
     // Use the installed applicationId, not the source-code namespace.
     private val arguments = Shizuku.UserServiceArgs(routeServiceComponent(this.context))
-        .daemon(false).processNameSuffix("routes").debuggable(false).version(6)
+        .daemon(false).processNameSuffix("routes").debuggable(false).version(7)
     private var service: IRouteService? = null
     private var busy = false
     private var dirty = false
@@ -79,6 +79,7 @@ class RouteController(context: Context) {
     private var inspected: State.Inspected? = null
     private var message: String? = string(R.string.start_shizuku)
     @Volatile private var pick: String? = null
+    @Volatile private var boostError: String? = null
     private val refused = linkedMapOf<String, Device>()
     private var app: String? = null
     private var lastRecording: String? = null
@@ -209,6 +210,8 @@ class RouteController(context: Context) {
     private fun reconcile(remote: IRouteService): State.Inspected {
         val experiment = settings.automaticRecordings && settings.allApps() == Settings.AUTO
         val inspected = require(remote.inspect(experiment || Target.entries.any { it.extra && journal.contains(it.key) }))
+        val boost = remote.boost(settings.micBoost)
+        boostError = if (boost.getBoolean("ok")) null else boost.getString("message")
         val mode = inspected.getInt("mode")
         val call = mode == AudioManager.MODE_IN_COMMUNICATION
         val devices = Device.fromBundles(inspected, "devices")
@@ -466,6 +469,7 @@ class RouteController(context: Context) {
     fun busy() = busy || binding
     fun connected() = service != null
     fun message() = message
+    fun boostError() = boostError
     fun status() = inspected?.status
 
     fun observe(listener: Runnable) {

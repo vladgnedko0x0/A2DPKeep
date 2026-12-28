@@ -4,4 +4,5 @@ interface IRouteService {
     void destroy() = 16777114;
     Bundle inspect(boolean recordings) = 1;
     Bundle route(in Bundle request) = 2;
+    Bundle boost(boolean on) = 3;
 }

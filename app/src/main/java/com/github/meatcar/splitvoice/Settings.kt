@@ -25,6 +25,10 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("automaticRecordings", false)
         set(value) = prefs.edit().putBoolean("automaticRecordings", value).apply()
 
+    var micBoost: Boolean
+        get() = prefs.getBoolean("micBoost", false)
+        set(value) = prefs.edit().putBoolean("micBoost", value).apply()
+
     fun overrides(): Map<String, String> {
         val json = obj("overrides")
         return json.keys().asSequence().map { it to json.optString(it) }.filter { valid(it.second) }.toMap()

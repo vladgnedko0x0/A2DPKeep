@@ -318,6 +318,23 @@ public class RouteControllerTest {
         assertFalse(routes.pending());
     }
 
+    @Test public void micBoostFollowsItsSwitch() throws Exception {
+        FakeRouteService remote = new FakeRouteService(PHONE_MIC, SPEAKER, JABRA);
+        RouteController routes = connect(remote);
+        assertFalse(remote.boosted);
+        settings.setMicBoost(true);
+        refresh(routes);
+        assertTrue(remote.boosted);
+        assertNull(routes.boostError());
+    }
+
+    @Test public void aSecondPhoneMicIsAChoiceOfItsOwn() {
+        Device back = new Device(9, true, AudioDeviceInfo.TYPE_BUILTIN_MIC, "back", "");
+        assertNotEquals(PHONE_MIC.key(), back.key());
+        assertEquals("Phone mic", PHONE_MIC.label(context));
+        assertEquals("Phone mic (back)", back.label(context));
+    }
+
     // Wybrany profil odbiera wyjście aplikacji głosowej, także gdy ta przełączy je ponownie w trakcie rozmowy.
     @Test public void explicitProfileTakesTheOutputBackFromTheVoiceApp() throws Exception {
         Profile desk = settings.create("Desk");
